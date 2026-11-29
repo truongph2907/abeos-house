@@ -1352,6 +1352,92 @@
     location.href = "cart.html";
   }
 
+
+  const IOS_HINT_KEY = "abeos-house:install-hint-dismissed";
+  let deferredInstall = null;
+
+  function isStandalone() {
+    return window.matchMedia("(display-mode: standalone)").matches
+      || window.navigator.standalone === true;
+  }
+
+  function isIosDevice() {
+    const ua = window.navigator.userAgent || "";
+    if (/iPhone|iPad|iPod/i.test(ua)) return true;
+    return navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  }
+
+  function hideInstallUI() {
+    const bar = $("#install-bar");
+    if (bar) bar.remove();
+    document.body.classList.remove("has-install-bar");
+  }
+
+  function showInstallBar(kind) {
+    if (isStandalone() || !document.body) return;
+    if ($("#install-bar")) return;
+    const bar = document.createElement("div");
+    bar.id = "install-bar";
+    bar.className = "install-bar install-bar--" + kind;
+    bar.setAttribute("role", kind === "ios" ? "note" : "region");
+    if (kind === "android") {
+      bar.innerHTML = '<button type="button" class="install-cta" data-install-app>Cài app</button>';
+    } else {
+      bar.innerHTML =
+        "<p>Cài app: bấm nút Chia sẻ rồi chọn ‘Thêm vào MH chính’</p>" +
+        '<button type="button" class="install-dismiss" data-install-dismiss aria-label="Đóng">×</button>';
+    }
+    bar.addEventListener("click", function (event) {
+      if (event.target.closest("[data-install-dismiss]")) {
+        try { localStorage.setItem(IOS_HINT_KEY, "1"); } catch (err) {}
+        hideInstallUI();
+        return;
+      }
+      if (event.target.closest("[data-install-app]")) {
+        if (!deferredInstall) return;
+        const promptEvent = deferredInstall;
+        promptEvent.prompt();
+        promptEvent.userChoice.then(function (choice) {
+          if (choice && choice.outcome === "accepted") {
+            deferredInstall = null;
+            hideInstallUI();
+          }
+        }).catch(function () {});
+      }
+    });
+    document.body.appendChild(bar);
+    document.body.classList.add("has-install-bar");
+  }
+
+  function bindInstall() {
+    if (isStandalone()) {
+      hideInstallUI();
+      return;
+    }
+    if (deferredInstall) showInstallBar("android");
+    else if (isIosDevice()) {
+      let dismissed = false;
+      try { dismissed = !!localStorage.getItem(IOS_HINT_KEY); } catch (err) {}
+      if (!dismissed) showInstallBar("ios");
+    }
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {});
+    }
+  }
+
+  window.addEventListener("beforeinstallprompt", function (event) {
+    if (isIosDevice()) return;
+    event.preventDefault();
+    deferredInstall = event;
+    hideInstallUI();
+    showInstallBar("android");
+  });
+
+  window.addEventListener("appinstalled", function () {
+    deferredInstall = null;
+    hideInstallUI();
+  });
+
   function init() {
     bindShop();
     updateBadges();
@@ -1362,6 +1448,7 @@
     if (page === "checkout") renderCheckout();
     if (page === "order") renderOrder();
     if (page === "orders") renderHistory();
+    bindInstall();
 
     document.body.addEventListener("click", function (event) {
       if (event.target.closest("[data-catalog-retry]")) {
