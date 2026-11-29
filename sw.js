@@ -1,4 +1,4 @@
-const CACHE = "abeos-shell-20261129a";
+const CACHE = "abeos-shell-20261129b";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -7,12 +7,12 @@ const PRECACHE = [
   "./checkout.html",
   "./orders.html",
   "./order.html",
-  "./css/styles.css?v=20261129a",
-  "./js/config.js?v=20261129a",
-  "./js/data.js?v=20261129a",
-  "./js/sheet-format.js?v=20261129a",
-  "./js/api.js?v=20261129a",
-  "./js/app.js?v=20261129a",
+  "./css/styles.css?v=20261129b",
+  "./js/config.js?v=20261129b",
+  "./js/data.js?v=20261129b",
+  "./js/sheet-format.js?v=20261129b",
+  "./js/api.js?v=20261129b",
+  "./js/app.js?v=20261129b",
   "./favicon.svg",
   "./manifest.webmanifest",
   "./icons/icon-192.png",

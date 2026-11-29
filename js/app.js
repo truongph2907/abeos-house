@@ -1353,8 +1353,24 @@
   }
 
 
-  const IOS_HINT_KEY = "abeos-house:install-hint-dismissed";
   let deferredInstall = null;
+  let installSheetLastFocus = null;
+
+  const SHARE_ICON =
+    '<span class="install-icon" aria-hidden="true">' +
+      '<svg viewBox="0 0 24 24" width="20" height="20" focusable="false">' +
+        '<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 15V3.8m0 0L7.8 8M12 3.8L16.2 8"/>' +
+        '<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M6 11v7.2A1.8 1.8 0 007.8 20h8.4A1.8 1.8 0 0018 18.2V11"/>' +
+      "</svg>" +
+    "</span>";
+
+  const PLUS_ICON =
+    '<span class="install-icon" aria-hidden="true">' +
+      '<svg viewBox="0 0 24 24" width="20" height="20" focusable="false">' +
+        '<rect x="4.2" y="4.2" width="15.6" height="15.6" rx="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/>' +
+        '<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 8.2v7.6M8.2 12h7.6"/>' +
+      "</svg>" +
+    "</span>";
 
   function isStandalone() {
     return window.matchMedia("(display-mode: standalone)").matches
@@ -1367,43 +1383,118 @@
     return navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
   }
 
+  function isIpadDevice() {
+    const ua = window.navigator.userAgent || "";
+    if (/iPad/i.test(ua)) return true;
+    return navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  }
+
+  function isIosSafari() {
+    if (!isIosDevice()) return false;
+    const ua = window.navigator.userAgent || "";
+    if (/FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Line\/|Zalo|MicroMessenger|Twitter|TikTok|BytedanceWebview|musical_ly|Snapchat|Pinterest|LinkedInApp|GSA\//i.test(ua)) {
+      return false;
+    }
+    if (/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|YaBrowser/i.test(ua)) return false;
+    return /Safari/i.test(ua);
+  }
+
   function hideInstallUI() {
+    closeInstallSheet();
     const bar = $("#install-bar");
     if (bar) bar.remove();
     document.body.classList.remove("has-install-bar");
   }
 
-  function showInstallBar(kind) {
+  function closeInstallSheet() {
+    const sheet = $("#install-sheet");
+    if (!sheet) return;
+    sheet.remove();
+    document.body.classList.remove("has-install-sheet");
+    if (installSheetLastFocus && typeof installSheetLastFocus.focus === "function") {
+      try { installSheetLastFocus.focus(); } catch (err) {}
+    }
+    installSheetLastFocus = null;
+  }
+
+  function openInstallSheet() {
+    if ($("#install-sheet") || isStandalone()) return;
+    installSheetLastFocus = document.activeElement;
+    const sheet = document.createElement("div");
+    sheet.id = "install-sheet";
+    sheet.className = "install-sheet";
+    sheet.setAttribute("role", "dialog");
+    sheet.setAttribute("aria-modal", "true");
+    sheet.setAttribute("aria-labelledby", "install-sheet-title");
+
+    let body;
+    if (!isIosSafari()) {
+      body =
+        '<p class="install-sheet-lead">Mở trang bằng Safari để cài app.</p>' +
+        "<p>Bấm nút chia sẻ hoặc ⋯ trong ứng dụng, rồi chọn Safari.</p>";
+    } else {
+      const where = isIpadDevice() ? "ở thanh trên cùng" : "ở thanh dưới cùng";
+      body =
+        '<ol class="install-steps">' +
+          "<li>" +
+            '<span class="install-step-num">1</span>' +
+            "<p>Bấm nút <span class=\"install-keep\">Chia sẻ " + SHARE_ICON + "</span> " + where + ".</p>" +
+          "</li>" +
+          "<li>" +
+            '<span class="install-step-num">2</span>' +
+            "<p>Kéo xuống, chọn <span class=\"install-keep\">“Thêm vào MH chính” " + PLUS_ICON + "</span>.</p>" +
+          "</li>" +
+          "<li>" +
+            '<span class="install-step-num">3</span>' +
+            "<p>Bấm “Thêm”.</p>" +
+          "</li>" +
+        "</ol>";
+    }
+
+    sheet.innerHTML =
+      '<button type="button" class="install-sheet-backdrop" data-install-sheet-close aria-label="Đóng"></button>' +
+      '<div class="install-sheet-card">' +
+        '<div class="grabber" aria-hidden="true"></div>' +
+        '<h2 id="install-sheet-title">Cài app A Béo\'s House</h2>' +
+        body +
+        '<button type="button" class="btn btn-primary btn-block" data-install-sheet-close>Đã hiểu</button>' +
+      "</div>";
+
+    sheet.addEventListener("click", function (event) {
+      if (event.target.closest("[data-install-sheet-close]")) {
+        event.preventDefault();
+        closeInstallSheet();
+      }
+    });
+    document.body.appendChild(sheet);
+    document.body.classList.add("has-install-sheet");
+    const closeBtn = sheet.querySelector(".btn[data-install-sheet-close]");
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function showInstallBar() {
     if (isStandalone() || !document.body) return;
     if ($("#install-bar")) return;
     const bar = document.createElement("div");
     bar.id = "install-bar";
-    bar.className = "install-bar install-bar--" + kind;
-    bar.setAttribute("role", kind === "ios" ? "note" : "region");
-    if (kind === "android") {
-      bar.innerHTML = '<button type="button" class="install-cta" data-install-app>Cài app</button>';
-    } else {
-      bar.innerHTML =
-        "<p>Cài app: bấm nút Chia sẻ rồi chọn ‘Thêm vào MH chính’</p>" +
-        '<button type="button" class="install-dismiss" data-install-dismiss aria-label="Đóng">×</button>';
-    }
+    bar.className = "install-bar";
+    bar.setAttribute("role", "region");
+    bar.innerHTML = '<button type="button" class="install-cta" data-install-app>Cài app</button>';
     bar.addEventListener("click", function (event) {
-      if (event.target.closest("[data-install-dismiss]")) {
-        try { localStorage.setItem(IOS_HINT_KEY, "1"); } catch (err) {}
-        hideInstallUI();
+      if (!event.target.closest("[data-install-app]")) return;
+      if (isIosDevice()) {
+        openInstallSheet();
         return;
       }
-      if (event.target.closest("[data-install-app]")) {
-        if (!deferredInstall) return;
-        const promptEvent = deferredInstall;
-        promptEvent.prompt();
-        promptEvent.userChoice.then(function (choice) {
-          if (choice && choice.outcome === "accepted") {
-            deferredInstall = null;
-            hideInstallUI();
-          }
-        }).catch(function () {});
-      }
+      if (!deferredInstall) return;
+      const promptEvent = deferredInstall;
+      promptEvent.prompt();
+      promptEvent.userChoice.then(function (choice) {
+        if (choice && choice.outcome === "accepted") {
+          deferredInstall = null;
+          hideInstallUI();
+        }
+      }).catch(function () {});
     });
     document.body.appendChild(bar);
     document.body.classList.add("has-install-bar");
@@ -1414,12 +1505,7 @@
       hideInstallUI();
       return;
     }
-    if (deferredInstall) showInstallBar("android");
-    else if (isIosDevice()) {
-      let dismissed = false;
-      try { dismissed = !!localStorage.getItem(IOS_HINT_KEY); } catch (err) {}
-      if (!dismissed) showInstallBar("ios");
-    }
+    if (deferredInstall || isIosDevice()) showInstallBar();
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {});
     }
@@ -1429,8 +1515,7 @@
     if (isIosDevice()) return;
     event.preventDefault();
     deferredInstall = event;
-    hideInstallUI();
-    showInstallBar("android");
+    showInstallBar();
   });
 
   window.addEventListener("appinstalled", function () {
@@ -1509,7 +1594,13 @@
   else boot();
 
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape") closeModal();
+    if (event.key === "Escape") {
+      if ($("#install-sheet")) {
+        closeInstallSheet();
+        return;
+      }
+      closeModal();
+    }
     trapModalTab(event);
   });
 })();

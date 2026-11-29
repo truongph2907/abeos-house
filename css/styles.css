@@ -230,20 +230,13 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 8px;
-  left: 8px;
-  right: 8px;
-  bottom: calc(var(--tab-h) + 8px + env(safe-area-inset-bottom, 0px));
-  max-width: calc(100vw - 16px);
-  overflow: hidden;
-}
-
-.install-bar--android {
+  justify-content: flex-end;
   left: auto;
   right: 10px;
   width: auto;
   max-width: calc(100vw - 20px);
-  justify-content: flex-end;
+  bottom: calc(var(--tab-h) + 8px + env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
 }
 
 .install-cta {
@@ -264,39 +257,120 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   white-space: nowrap;
 }
 
-.install-bar--ios {
-  padding: 8px 8px 8px 12px;
-  background: var(--paper);
-  color: var(--ink);
-  border: 2px solid var(--enamel);
-  border-radius: 14px;
-  box-shadow: 0 6px 18px rgba(13, 78, 54, 0.16);
+body.has-install-bar { padding-bottom: calc(var(--tab-h) + 56px); }
+body.has-install-bar .toast { bottom: calc(var(--tab-h) + 64px); }
+
+.install-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  align-items: end;
 }
 
-.install-bar--ios p {
+.install-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(13, 40, 28, 0.55);
+  cursor: pointer;
+}
+
+.install-sheet-card {
+  position: relative;
+  background: var(--paper);
+  border-radius: 22px 22px 0 0;
+  border-top: 8px solid var(--awning);
+  padding: 8px 18px calc(16px + env(safe-area-inset-bottom));
+  max-height: min(92vh, 640px);
+  overflow: auto;
+  color: var(--ink);
+}
+
+.install-sheet-card h2 {
+  margin: 4px 0 14px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.45rem;
+  color: var(--enamel-deep);
+  line-height: 1.2;
+}
+
+.install-sheet-lead {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+
+.install-sheet-card > p { margin: 0 0 16px; }
+
+.install-steps {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.install-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.install-step-num {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--enamel);
+  color: #f3ffe8;
+  font-size: 0.9rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.install-steps p {
   margin: 0;
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 0.82rem;
-  font-weight: 650;
-  line-height: 1.35;
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.45;
 }
 
-.install-dismiss {
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: 1.4rem;
-  line-height: 1;
-  cursor: pointer;
-  border-radius: 10px;
+.install-keep {
+  white-space: nowrap;
 }
 
-body.has-install-bar { padding-bottom: calc(var(--tab-h) + 56px); }
-body.has-install-bar .toast { bottom: calc(var(--tab-h) + 64px); }
+.install-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0 2px;
+  vertical-align: -7px;
+  border-radius: 7px;
+  background: #f2f2f7;
+  border: 1px solid #c7c7cc;
+  color: #007aff;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
+}
+
+.install-icon svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  max-width: none;
+}
+
+body.has-install-sheet { overflow: hidden; }
 
 
 main { padding-bottom: 28px; }
@@ -974,12 +1048,17 @@ legend { font-weight: 750; margin-bottom: 8px; }
     left: auto;
     right: 16px;
     bottom: 16px;
-    width: min(380px, calc(100% - 32px));
+    width: auto;
     max-width: calc(100vw - 32px);
   }
-  .install-bar--android { width: auto; }
   body.has-install-bar { padding-bottom: 24px; }
   body.has-install-bar .toast { bottom: 80px; }
+  .install-sheet { align-items: center; justify-items: center; }
+  .install-sheet-card {
+    width: min(420px, calc(100% - 32px));
+    border-radius: 22px;
+    border-top-width: 8px;
+  }
   .hero {
     grid-template-columns: 1.05fr 0.95fr;
     gap: 28px;
